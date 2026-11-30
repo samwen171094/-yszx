@@ -1,0 +1,167 @@
+# =============================================================================
+# 云枢智学 · 基础设施一键部署
+# -----------------------------------------------------------------------------
+# 服务：MySQL 8.0 + Redis 7 + MinIO（S3 兼容）
+# 依据：docs/design/02.整体架构设计.md §2.4 / §4.6
+#       docs/design/04.API接口设计.md §2.10（桶名 yszx，匿名只读）
+#
+# 用法：
+#   1) 默认配置一键启动：cd deploy && docker compose up -d --build
+#      （MinIO 官方镜像已下线，首次启动会用 ./minio/Dockerfile 自建镜像）
+#   2) 自定义账号/密码/端口：
+#        cp env/.env.example env/.env
+#        docker compose --env-file env/.env up -d --build
+#   3) 查看状态：docker compose ps
+#   4) 停止并保留数据：docker compose down
+#      停止并清空数据：docker compose down -v
+#
+# 说明：MySQL 仅在数据卷为空时执行 ../scripts/sql/schema.sql（项目唯一建表基线）；
+#       已有数据卷不会重复初始化。schema.sql 含种子数据，重复执行会因唯一键冲突失败。
+# =============================================================================
+
+name: yszx
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # ---------------------------------------------------------------------------
+  # MySQL 8.0：业务主库（库名 yszx，utf8mb4，DATETIME 统一 UTC 存储）
+  # ---------------------------------------------------------------------------
+  mysql:
+    image: mysql:8.0
+    container_name: yszx-mysql
+    restart: unless-stopped
+    environment:
+      TZ: UTC
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-yszx_root_dev_2026}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-yszx}
+      MYSQL_USER: ${MYSQL_USER:-yszx}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-yszx_mysql_dev_2026}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 设计约定：初始化脚本唯一来源为项目根 scripts/sql/schema.sql，deploy/ 下不存副本
+      - ../scripts/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging: *default-logging
+    networks:
+      - yszx-net
+
+  # ---------------------------------------------------------------------------
+  # Redis 7：登录态 / 验证码 / AI 每日配额 / 热点缓存 / 限流计数
+  # 开启 AOF 持久化；口令经环境变量注入，不直接写在 command 中
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: yszx-redis
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-yszx_redis_dev_2026}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    logging: *default-logging
+    networks:
+      - yszx-net
+
+  # ---------------------------------------------------------------------------
+  # MinIO：对象存储（平台 Logo / 默认头像 / 学员头像）
+  # S3 API :9000，管理控制台 :9001
+  # 官方镜像已下线，由 ./minio/Dockerfile 使用官方 GitHub Release 二进制自建；
+  # 首次启动需构建镜像（docker compose up -d --build），构建时从 GitHub 下载。
+  # ---------------------------------------------------------------------------
+  minio:
+    build:
+      context: ./minio
+      args:
+        MINIO_VERSION: RELEASE.2025-04-22T22-12-26Z
+        MC_VERSION: RELEASE.2025-08-13T08-35-41Z
+    image: yszx/minio:RELEASE.2025-04-22T22-12-26Z
+    container_name: yszx-minio
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      TZ: UTC
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-yszxadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-yszx_minio_dev_2026}
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${MINIO_API_PORT:-9000}:9000"
+      # 本机 9001 已被 trantorAgent.exe 占用，宿主机控制台端口默认改为 19001；
+      # 容器内控制台仍为 9001，如本机无冲突可通过 MINIO_CONSOLE_PORT=9001 改回。
+      - "${BIND_IP:-127.0.0.1}:${MINIO_CONSOLE_PORT:-19001}:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    logging: *default-logging
+    networks:
+      - yszx-net
+
+  # ---------------------------------------------------------------------------
+  # minio-init：一次性初始化容器（执行完即退出，可重复执行）
+  # 1) 创建业务桶（默认 yszx，与 04.API接口设计.md §2.10 的 /files/{bucket}/... 直链一致）
+  # 2) 设置匿名只读（匿名用户仅可 GetObject，供 /files/** 代理直链访问）
+  # ---------------------------------------------------------------------------
+  minio-init:
+    # 复用自建 MinIO 镜像内置的 mc 客户端，无需额外拉取 mc 镜像
+    image: yszx/minio:RELEASE.2025-04-22T22-12-26Z
+    container_name: yszx-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-yszxadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-yszx_minio_dev_2026}
+      MINIO_BUCKET: ${MINIO_BUCKET:-yszx}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing "local/$$MINIO_BUCKET"
+        mc anonymous set download "local/$$MINIO_BUCKET"
+        echo "[minio-init] bucket $$MINIO_BUCKET is ready (anonymous read-only)"
+    restart: "no"
+    logging: *default-logging
+    networks:
+      - yszx-net
+
+volumes:
+  mysql-data:
+    name: yszx-mysql-data
+  redis-data:
+    name: yszx-redis-data
+  minio-data:
+    name: yszx-minio-data
+
+networks:
+  yszx-net:
+    name: yszx-net
+    driver: bridge

@@ -1,0 +1,1 @@
+# 实施阶段的增量迁移脚本；基线建表脚本唯一来源为项目根 scripts/sql/schema.sql

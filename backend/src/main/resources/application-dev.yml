@@ -1,0 +1,42 @@
+# =============================================================================
+# 开发环境：与 deploy/docker-compose.yml 的默认值一致
+#   MySQL :3306 / Redis :6379 / MinIO :9000（控制台 :19001）
+# 启动基础设施：cd deploy && docker compose up -d --build
+# =============================================================================
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:yszx}?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:yszx}
+    password: ${MYSQL_PASSWORD:yszx_mysql_dev_2026}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 10000
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:yszx_redis_dev_2026}
+      database: 0
+      timeout: 3s
+
+app:
+  # 内置管理员首次启动与「重置密码」使用的部署期默认口令（明文不入库）
+  default-password: ${APP_DEFAULT_PASSWORD:Admin@123456}
+
+yszx:
+  jwt:
+    portal:
+      secret: ${JWT_PORTAL_SECRET:dev-only-portal-secret-change-before-prod-0123456789}
+    admin:
+      secret: ${JWT_ADMIN_SECRET:dev-only-admin-secret-change-before-prod-01234567890}
+  storage:
+    endpoint: ${MINIO_ENDPOINT:http://127.0.0.1:9000}
+    access-key: ${MINIO_ROOT_USER:yszxadmin}
+    secret-key: ${MINIO_ROOT_PASSWORD:yszx_minio_dev_2026}
+    bucket: ${MINIO_BUCKET:yszx}
+
+logging:
+  level:
+    com.yunshu.zhixue: DEBUG

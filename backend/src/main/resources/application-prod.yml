@@ -1,0 +1,46 @@
+# =============================================================================
+# 生产环境：所有密钥与连接信息必须由环境变量注入，不提供默认口令
+# 参考 deploy/env/README.md
+# =============================================================================
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:yszx}?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&useSSL=false
+    username: ${MYSQL_USER}
+    password: ${MYSQL_PASSWORD}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 5000
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      database: 0
+      timeout: 3s
+
+springdoc:
+  swagger-ui:
+    enabled: false
+
+app:
+  # 生产必须由环境变量注入默认口令
+  default-password: ${APP_DEFAULT_PASSWORD}
+
+yszx:
+  jwt:
+    portal:
+      secret: ${JWT_PORTAL_SECRET}
+    admin:
+      secret: ${JWT_ADMIN_SECRET}
+  storage:
+    endpoint: ${MINIO_ENDPOINT}
+    access-key: ${MINIO_ROOT_USER}
+    secret-key: ${MINIO_ROOT_PASSWORD}
+    bucket: ${MINIO_BUCKET:yszx}
+
+logging:
+  level:
+    com.yunshu.zhixue: INFO
+    org.springframework: WARN
