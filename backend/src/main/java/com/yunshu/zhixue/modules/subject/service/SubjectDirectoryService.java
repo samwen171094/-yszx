@@ -1,0 +1,14 @@
+package com.yunshu.zhixue.modules.subject.service;
+
+import com.yunshu.zhixue.modules.subject.dto.SubjectOption;
+
+import java.util.List;
+
+/**
+ * 学科只读字典：供课程库等模块筛选/表单使用，不依赖任何下游模块，避免循环依赖。
+ */
+public interface SubjectDirectoryService {
+
+    /** 未删除学科，按 sort_order、id 升序。 */
+    List<SubjectOption> listOptions();
+}

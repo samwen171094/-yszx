@@ -1,6 +1,6 @@
 import axios, { type AxiosRequestConfig, type AxiosResponse } from 'axios'
 import { ElMessage } from 'element-plus'
-import type { ApiResponse, FieldErrorItem } from '@/types/api'
+import type { ApiResponse, FieldErrorItem, FileErrorItem } from '@/types/api'
 import { useUserStore } from '@/store/user'
 
 /**
@@ -12,12 +12,19 @@ import { useUserStore } from '@/store/user'
 export class ApiError extends Error {
   readonly code: number
   readonly fieldErrors?: FieldErrorItem[]
+  readonly fileErrors?: FileErrorItem[]
 
-  constructor(code: number, message: string, fieldErrors?: FieldErrorItem[]) {
+  constructor(
+    code: number,
+    message: string,
+    fieldErrors?: FieldErrorItem[],
+    fileErrors?: FileErrorItem[]
+  ) {
     super(message)
     this.name = 'ApiError'
     this.code = code
     this.fieldErrors = fieldErrors
+    this.fileErrors = fileErrors
   }
 }
 
@@ -43,7 +50,12 @@ service.interceptors.response.use(
     }
     const body = response.data as ApiResponse<unknown>
     if (body.code !== 0) {
-      throw new ApiError(body.code, body.message, body.fieldErrors ?? undefined)
+      throw new ApiError(
+        body.code,
+        body.message,
+        body.fieldErrors ?? undefined,
+        body.fileErrors ?? undefined
+      )
     }
     // 拦截器解包后返回业务 data，http.* 的泛型即业务数据类型。
     return body.data as unknown as AxiosResponse
@@ -68,7 +80,9 @@ service.interceptors.response.use(
       ElMessage.error(message)
     }
 
-    return Promise.reject(new ApiError(code, message, body?.fieldErrors ?? undefined))
+    return Promise.reject(
+      new ApiError(code, message, body?.fieldErrors ?? undefined, body?.fileErrors ?? undefined)
+    )
   }
 )
 

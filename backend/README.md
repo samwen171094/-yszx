@@ -73,6 +73,13 @@ MyBatis-Plus 分页与时间填充、Redis 序列化、MinIO 上传抽象、Open
 内容管理－学科管理已完成：A-S01~A-S11（学科/阶段增删改、上下移、阶段启停、统计卡与删除保护）；
 课程/路线/题目计数通过 course/route/question 模块的只读统计服务聚合，不跨模块直连 Mapper。
 
-待接入：学员端认证（`aud=portal`）、课程库/题库/面试题库/学习路线、学员管理等其余业务模块。
+内容管理－B站课程库已完成：A-C01~A-C08（统计、筛选、CRUD、多学科关联、Excel 两段式导入预览/确认、
+模板下载、路线引用删除保护）。Excel 使用 EasyExcel 3.3.4，并显式升级 `commons-io` 2.16.1 以匹配其
+传递的 `commons-compress 1.26`。
+
+> B 站封面 CDN（`*.hdslb.com`）会对 `Referer: localhost` 返回 403；前端 `<img>` 使用
+> `referrerpolicy="no-referrer"` 加载，后端对封面 URL 统一把 `http://iN.hdslb.com/` 归一化为 `https://`。
+
+待接入：学员端认证（`aud=portal`）、题库/面试题库/学习路线、学员管理等其余业务模块。
 
 > 开发默认账号：`admin / Admin@123456`（由 `APP_DEFAULT_PASSWORD` 控制，生产必须替换）。

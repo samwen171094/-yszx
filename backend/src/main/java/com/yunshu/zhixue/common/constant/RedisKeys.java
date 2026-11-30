@@ -49,4 +49,9 @@ public final class RedisKeys {
     public static String idempotency(String key) {
         return "idempotency:" + key;
     }
+
+    /** 课程批量导入预览 token（含管理员 id，TTL 30min）。 */
+    public static String courseImportPreview(long adminId, String token) {
+        return "course:import:" + adminId + ":" + token;
+    }
 }

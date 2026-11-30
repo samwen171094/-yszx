@@ -40,6 +40,12 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.fail(errorCode.getCode(), ex.getMessage()));
     }
 
+    @ExceptionHandler(ImportValidationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleImportValidation(ImportValidationException ex) {
+        return ResponseEntity.status(ErrorCode.IMPORT_VALIDATION_FAILED.getStatus())
+                .body(ApiResponse.importFail(ex.getFileErrors()));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleMethodArgumentNotValid(MethodArgumentNotValidException ex) {
         return validationFailure(toFieldErrors(ex.getBindingResult().getFieldErrors()));
