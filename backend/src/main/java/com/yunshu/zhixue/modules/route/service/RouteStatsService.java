@@ -11,4 +11,7 @@ public interface RouteStatsService {
 
     /** 给定课程被多少条学习路线引用。 */
     long countReferencingRoutes(Collection<Long> courseIds);
+
+    /** 学员已学课程数（A-U06 courseCount，route_course_completion 计数）。 */
+    long countCompletedCourses(long studentId);
 }

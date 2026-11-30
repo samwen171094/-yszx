@@ -44,4 +44,13 @@ public interface RouteStatsMapper {
             </script>
             """)
     long countReferencingRoutes(@Param("courseIds") Collection<Long> courseIds);
+
+    /** 学员已学课程数（A-U06 courseCount）：route_course_completion 计数。 */
+    @Select("""
+            SELECT COUNT(*)
+            FROM route_course_completion
+            WHERE student_id = #{studentId}
+              AND delete_flag = 0
+            """)
+    long countCompletedCourses(@Param("studentId") long studentId);
 }

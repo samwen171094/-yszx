@@ -34,4 +34,9 @@ public class RouteStatsServiceImpl implements RouteStatsService {
         }
         return routeStatsMapper.countReferencingRoutes(courseIds);
     }
+
+    @Override
+    public long countCompletedCourses(long studentId) {
+        return routeStatsMapper.countCompletedCourses(studentId);
+    }
 }
