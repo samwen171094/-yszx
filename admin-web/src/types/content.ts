@@ -177,3 +177,177 @@ export interface RouteCoursesAddResult {
   addedCount: number
   skippedCount: number
 }
+
+// ---------- 题库管理 ----------
+
+export interface StageDictItem {
+  id: number
+  name: string
+}
+
+export interface StageDictGroup {
+  subjectId: number
+  subjectName: string
+  stages: StageDictItem[]
+}
+
+export interface QuestionStats {
+  total: number
+  onShelfCount: number
+  pendingCount: number
+  singleChoiceCount: number
+  multipleChoiceCount: number
+  judgeCount: number
+  shortAnswerCount: number
+  stages: StageDictGroup[]
+}
+
+export interface QuestionItem {
+  id: number
+  content: string
+  stageId: number
+  stageName: string
+  subjectId: number | null
+  subjectName: string
+  type: number
+  difficulty: number
+  status: number
+  createdAt: string
+}
+
+export interface QuestionOptionItem {
+  optionKey: string
+  optionText: string
+  isCorrect: boolean
+}
+
+export interface QuestionDetail {
+  id: number
+  stageId: number
+  stageName: string
+  subjectId: number | null
+  subjectName: string
+  type: number
+  difficulty: number
+  content: string
+  options: QuestionOptionItem[]
+  answer: string | null
+  analysis: string | null
+  tags: string | null
+  status: number
+  rejectReason: string | null
+  createdAt: string
+  doneCount: number
+  correctCount: number
+  accuracyRate: number
+}
+
+export interface QuestionOptionPayload {
+  optionText: string
+  isCorrect: boolean
+}
+
+export interface QuestionPayload {
+  stageId: number
+  type: number
+  difficulty: number
+  content: string
+  options?: QuestionOptionPayload[]
+  answer?: string | null
+  analysis?: string | null
+  tags?: string | null
+}
+
+export interface QuestionImportWarning {
+  row: number
+  reason: string
+}
+
+export interface QuestionImportPreview {
+  token: string
+  fileName: string
+  totalRows: number
+  validCount: number
+  warningCount: number
+  warnings: QuestionImportWarning[]
+  truncated: boolean
+}
+
+export interface QuestionImportConfirmResult {
+  totalCount: number
+}
+
+// ---------- 面试题库 ----------
+
+export interface InterviewQuestionItem {
+  id: number
+  subjectId: number
+  subjectName: string
+  content: string
+  topic: string | null
+  difficulty: number
+  sourceType: number
+  sourceDocName: string | null
+  sourceSeq: number | null
+  createdAt: string
+}
+
+export interface InterviewQuestionDetail {
+  id: number
+  subjectId: number
+  subjectName: string
+  content: string
+  referenceAnswer: string | null
+  topic: string | null
+  difficulty: number
+  tags: string | null
+  sourceType: number
+  sourceDocName: string | null
+  sourceSeq: number | null
+  createdAt: string
+}
+
+export interface InterviewQuestionPayload {
+  subjectId: number
+  content: string
+  referenceAnswer?: string | null
+  topic?: string | null
+  difficulty?: number
+  tags?: string | null
+}
+
+export interface InterviewImportSubjectSummary {
+  subjectId: number
+  subjectName: string
+  count: number
+}
+
+export interface InterviewImportWarning {
+  row: number
+  reason: string
+}
+
+export interface InterviewImportRow {
+  row: number
+  subjectName: string
+  content: string
+  topic: string | null
+  difficulty: number
+  tags: string | null
+}
+
+export interface InterviewImportPreview {
+  fileName: string
+  fileSize: number
+  totalCount: number
+  subjectSummary: InterviewImportSubjectSummary[]
+  warningCount: number
+  warnings: InterviewImportWarning[]
+  rows: InterviewImportRow[]
+  truncated: boolean
+  previewToken: string
+}
+
+export interface InterviewImportConfirmResult {
+  totalCount: number
+}

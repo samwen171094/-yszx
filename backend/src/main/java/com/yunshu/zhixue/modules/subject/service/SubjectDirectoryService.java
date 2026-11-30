@@ -1,5 +1,6 @@
 package com.yunshu.zhixue.modules.subject.service;
 
+import com.yunshu.zhixue.modules.subject.dto.StageCard;
 import com.yunshu.zhixue.modules.subject.dto.SubjectCard;
 import com.yunshu.zhixue.modules.subject.dto.SubjectOption;
 
@@ -15,4 +16,7 @@ public interface SubjectDirectoryService {
 
     /** 未删除学科卡片（含图标），按 sort_order、id 升序。 */
     List<SubjectCard> listCards();
+
+    /** 未删除阶段（含所属学科 id），按 sort_order、id 升序；供题库阶段字典与「学科+阶段」名称定位。 */
+    List<StageCard> listStages();
 }

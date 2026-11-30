@@ -54,4 +54,14 @@ public final class RedisKeys {
     public static String courseImportPreview(long adminId, String token) {
         return "course:import:" + adminId + ":" + token;
     }
+
+    /** 题库批量导入预览 token（含管理员 id，TTL 30min）。 */
+    public static String questionImportPreview(long adminId, String token) {
+        return "question:import:" + adminId + ":" + token;
+    }
+
+    /** 面试题库批量导入预览 token（含管理员 id，TTL 30min）。 */
+    public static String interviewImportPreview(long adminId, String token) {
+        return "interview:import:" + adminId + ":" + token;
+    }
 }
