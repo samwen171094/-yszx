@@ -1,6 +1,7 @@
 package com.yunshu.zhixue.modules.subject.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.yunshu.zhixue.modules.subject.dto.SubjectCard;
 import com.yunshu.zhixue.modules.subject.dto.SubjectOption;
 import com.yunshu.zhixue.modules.subject.entity.Subject;
 import com.yunshu.zhixue.modules.subject.mapper.SubjectMapper;
@@ -24,6 +25,16 @@ public class SubjectDirectoryServiceImpl implements SubjectDirectoryService {
                         .orderByAsc(Subject::getId))
                 .stream()
                 .map(subject -> new SubjectOption(subject.getId(), subject.getName()))
+                .toList();
+    }
+
+    @Override
+    public List<SubjectCard> listCards() {
+        return subjectMapper.selectList(Wrappers.<Subject>lambdaQuery()
+                        .orderByAsc(Subject::getSortOrder)
+                        .orderByAsc(Subject::getId))
+                .stream()
+                .map(subject -> new SubjectCard(subject.getId(), subject.getName(), subject.getIcon()))
                 .toList();
     }
 }

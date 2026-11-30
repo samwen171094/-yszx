@@ -112,3 +112,68 @@ export interface CourseImportConfirmResult {
   updateCount: number
   totalCount: number
 }
+
+export interface RouteCoursePreview {
+  courseId: number
+  name: string
+  bvid: string | null
+  durationMinutes: number | null
+}
+
+export interface RouteCourseDetail extends RouteCoursePreview {
+  sortOrder: number
+}
+
+export interface RouteItem {
+  id: number
+  name: string
+  icon: string | null
+  subjectId: number
+  subjectName: string
+  subjectIcon: string | null
+  targetEducation: string | null
+  description: string | null
+  status: number
+  statusLabel: string
+  courseCount: number
+  totalDurationMinutes: number
+  coursePreview: RouteCoursePreview[]
+}
+
+export interface RouteDetail extends RouteItem {
+  courses: RouteCourseDetail[]
+}
+
+export interface RoutePayload {
+  name: string
+  subjectId: number
+  targetEducation?: string | null
+  icon?: string | null
+  description?: string | null
+  status?: number
+}
+
+export interface RouteCourseCandidateItem {
+  courseId: number
+  name: string
+  bvid: string | null
+  durationMinutes: number | null
+  added: boolean
+}
+
+export interface RouteCourseCandidateGroup {
+  subjectId: number | null
+  subjectName: string
+  mainSubject: boolean
+  courses: RouteCourseCandidateItem[]
+}
+
+export interface RouteCourseCandidates {
+  routeId: number
+  groups: RouteCourseCandidateGroup[]
+}
+
+export interface RouteCoursesAddResult {
+  addedCount: number
+  skippedCount: number
+}

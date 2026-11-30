@@ -1,5 +1,6 @@
 package com.yunshu.zhixue.modules.subject.service;
 
+import com.yunshu.zhixue.modules.subject.dto.SubjectCard;
 import com.yunshu.zhixue.modules.subject.dto.SubjectOption;
 
 import java.util.List;
@@ -11,4 +12,7 @@ public interface SubjectDirectoryService {
 
     /** 未删除学科，按 sort_order、id 升序。 */
     List<SubjectOption> listOptions();
+
+    /** 未删除学科卡片（含图标），按 sort_order、id 升序。 */
+    List<SubjectCard> listCards();
 }
