@@ -3,11 +3,25 @@ import { ElMessage } from 'element-plus'
 import type { ApiResponse, FieldErrorItem } from '@/types/api'
 import { useUserStore } from '@/store/user'
 
+declare module 'axios' {
+  export interface AxiosRequestConfig {
+    /** 请求失败时不弹全局错误提示（调用方自行降级，如演示数据回退） */
+    silentError?: boolean
+    /** 401 时不清理登录态、不跳转登录页（公开接口用：后端未放行时不应视为登录失效） */
+    skipAuthRedirect?: boolean
+    /** 401 时不尝试静默续期（刷新/登出接口自身用，避免递归） */
+    skipAuthRefresh?: boolean
+    /** 内部标记：静默续期后已重放过一次 */
+    _retried?: boolean
+  }
+}
+
 /**
  * 统一请求封装：
  * - 自动携带学员端 accessToken；
  * - 按 04 §2.3 解包 { code, message, data }，业务码非 0 视为失败；
- * - 401 清理登录态并跳转登录页；参数校验错误展示首个字段原因。
+ * - 401 优先静默续期（P-A07）并重放原请求，续期失败才清登录态跳登录页
+ *   （公开接口可经 skipAuthRedirect 关闭跳转）；参数校验错误展示首个字段原因。
  */
 export class ApiError extends Error {
   readonly code: number
@@ -46,7 +60,7 @@ service.interceptors.response.use(
     // 拦截器解包后返回业务 data，http.* 的泛型即业务数据类型。
     return body.data as unknown as AxiosResponse
   },
-  (error) => {
+  async (error) => {
     if (axios.isCancel(error)) {
       return Promise.reject(error)
     }
@@ -56,14 +70,28 @@ service.interceptors.response.use(
     const body = response?.data
     const code = body?.code ?? status ?? -1
     const message = body?.message ?? statusMessage(status)
+    const config = error.config as (AxiosRequestConfig & { _retried?: boolean }) | undefined
 
-    if (status === 401) {
+    // 401 优先静默续期一次并重放原请求（P-A07，单飞逻辑在 user store）
+    if (status === 401 && config && !config.skipAuthRedirect && !config.skipAuthRefresh && !config._retried) {
+      const newToken = await useUserStore().tryRefreshAccessToken()
+      if (newToken) {
+        config._retried = true
+        config.headers = {
+          ...(config.headers as Record<string, string> | undefined),
+          Authorization: `Bearer ${newToken}`
+        }
+        return service.request(config)
+      }
+    }
+
+    if (status === 401 && !config?.skipAuthRedirect) {
       useUserStore().clearSession()
       const redirect = encodeURIComponent(`${window.location.pathname}${window.location.search}`)
       if (!window.location.pathname.endsWith('/login')) {
         window.location.assign(`/login?redirect=${redirect}`)
       }
-    } else {
+    } else if (!config?.silentError) {
       ElMessage.error(message)
     }
 

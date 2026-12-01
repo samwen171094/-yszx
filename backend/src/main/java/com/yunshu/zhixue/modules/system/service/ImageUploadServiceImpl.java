@@ -32,6 +32,11 @@ public class ImageUploadServiceImpl implements ImageUploadService {
 
     @Override
     public ImageUploadResponse upload(MultipartFile file) {
+        return upload(file, "image");
+    }
+
+    @Override
+    public ImageUploadResponse upload(MultipartFile file, String category) {
         if (file == null || file.isEmpty()) {
             throw new BizException(ErrorCode.FILE_INVALID, "请选择图片文件");
         }
@@ -43,7 +48,7 @@ public class ImageUploadServiceImpl implements ImageUploadService {
         validateExtension(file.getOriginalFilename(), imageType);
         validateDimension(file);
 
-        return new ImageUploadResponse(storageService.upload(file, "image"));
+        return new ImageUploadResponse(storageService.upload(file, category));
     }
 
     private static ImageType detectImageType(MultipartFile file) {

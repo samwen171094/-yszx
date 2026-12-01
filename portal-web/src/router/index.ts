@@ -3,6 +3,11 @@ import { useUserStore } from '@/store/user'
 
 const PlaceholderView = () => import('@/views/common/PlaceholderView.vue')
 
+/**
+ * 学员端路由：
+ * - 除首页 / 题库浏览 / 账号页外均需登录（需求 §2 角色表、04 §4 公开接口口径）；
+ * - 学习路线、刷题练习、AI 面试等模块页面本期为占位页，后续阶段逐个替换。
+ */
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
@@ -36,18 +41,24 @@ const routes: RouteRecordRaw[] = [
         path: 'routes',
         name: 'routes',
         component: PlaceholderView,
-        meta: { title: '学习路线', module: '学习训练' }
+        meta: { title: '学习路线', module: '学习训练', requiresAuth: true }
       },
       {
         path: 'interview',
         name: 'interview',
         component: PlaceholderView,
-        meta: { title: 'AI 模拟面试', module: 'AI 面试', requiresAuth: true }
+        meta: { title: 'AI 面试', module: 'AI 面试', requiresAuth: true }
+      },
+      {
+        path: 'interview-history',
+        name: 'interview-history',
+        component: PlaceholderView,
+        meta: { title: '面试记录', module: 'AI 面试', requiresAuth: true }
       },
       {
         path: 'profile',
         name: 'profile',
-        component: PlaceholderView,
+        component: () => import('@/views/profile/ProfileView.vue'),
         meta: { title: '个人中心', module: '个人中心', requiresAuth: true }
       }
     ]
@@ -57,6 +68,12 @@ const routes: RouteRecordRaw[] = [
     name: 'login',
     component: () => import('@/views/auth/LoginView.vue'),
     meta: { title: '登录', guestOnly: true }
+  },
+  {
+    path: '/register',
+    name: 'register',
+    component: () => import('@/views/auth/RegisterView.vue'),
+    meta: { title: '注册', module: '账号', guestOnly: true }
   },
   {
     path: '/:pathMatch(.*)*',
@@ -72,12 +89,11 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 })
 })
 
+// 仅做前端导航控制（登录态跳转）；页面标题由 App.vue 统一维护（D4-23）
 router.beforeEach((to) => {
   const userStore = useUserStore()
   const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)
   const guestOnly = to.matched.some((record) => record.meta.guestOnly)
-
-  document.title = to.meta.title ? `${to.meta.title} · 云枢智学` : '云枢智学'
 
   if (requiresAuth && !userStore.isLoggedIn) {
     return { name: 'login', query: { redirect: to.fullPath } }

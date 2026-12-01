@@ -1,62 +1,96 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-
-const TOKEN_KEY = 'yszx_portal_token'
-const REFRESH_TOKEN_KEY = 'yszx_portal_refresh_token'
-const USER_KEY = 'yszx_portal_user'
-
-export interface PortalUser {
-  id: number
-  nickname: string
-  mobile?: string
-  avatar?: string
-}
+import { refreshTokens } from '@/api/auth'
+import { getProfile } from '@/api/profile'
+import type { PortalProfile, TokenPair } from '@/types/auth'
+import { clearTokens, readTokens, saveTokens } from '@/utils/token'
 
 /**
- * 学员端登录态（02 §3.3）：token 存 localStorage，请求头携带；
- * 与后台管理端 token 完全隔离，互不通用。
+ * 学员端登录态单一来源（02 §3.3）：令牌 + 个人资料（profile），
+ * 导航栏等展示字段由 userInfo 派生。与管理端 token 完全隔离，互不通用。
  */
 export const useUserStore = defineStore('user', () => {
-  const token = ref(localStorage.getItem(TOKEN_KEY) ?? '')
-  const refreshToken = ref(localStorage.getItem(REFRESH_TOKEN_KEY) ?? '')
-  const user = ref<PortalUser | null>(readUser())
+  const initial = readTokens()
+  const token = ref(initial?.accessToken ?? '')
+  const refreshToken = ref(initial?.refreshToken ?? '')
+  const remember = ref(initial?.remember ?? true)
+  const profile = ref<PortalProfile | null>(null)
 
   const isLoggedIn = computed(() => Boolean(token.value))
+  /** 本期不支持后台账号登录学员端（用户已确认），学员均为普通学员；保留判定供后续扩展 */
+  const isAdmin = computed(() => false)
+  /** 导航栏 / 个人中心展示用的派生用户信息 */
+  const userInfo = computed(() =>
+    profile.value
+      ? {
+          id: profile.value.id,
+          nickname: profile.value.nickname,
+          avatar: profile.value.avatar,
+          role: 'student' as const
+        }
+      : null
+  )
 
-  function setSession(accessToken: string, nextRefreshToken: string, profile?: PortalUser) {
-    token.value = accessToken
-    refreshToken.value = nextRefreshToken
-    localStorage.setItem(TOKEN_KEY, accessToken)
-    localStorage.setItem(REFRESH_TOKEN_KEY, nextRefreshToken)
-    if (profile) {
-      setUser(profile)
-    }
+  /** 登录 / 注册成功后写入双令牌（记住我：勾选 localStorage、不勾选 sessionStorage） */
+  function setSession(pair: TokenPair, rememberLogin: boolean) {
+    token.value = pair.accessToken
+    refreshToken.value = pair.refreshToken
+    remember.value = rememberLogin
+    saveTokens(pair.accessToken, pair.refreshToken, rememberLogin)
   }
 
-  function setUser(profile: PortalUser) {
-    user.value = profile
-    localStorage.setItem(USER_KEY, JSON.stringify(profile))
+  function setProfile(next: PortalProfile) {
+    profile.value = next
+  }
+
+  /** 拉取个人资料（P-M01），作为 profile 的唯一写入口 */
+  async function loadProfile(silent = false) {
+    profile.value = await getProfile(silent)
   }
 
   function clearSession() {
     token.value = ''
     refreshToken.value = ''
-    user.value = null
-    localStorage.removeItem(TOKEN_KEY)
-    localStorage.removeItem(REFRESH_TOKEN_KEY)
-    localStorage.removeItem(USER_KEY)
+    profile.value = null
+    clearTokens()
   }
 
-  return { token, refreshToken, user, isLoggedIn, setSession, setUser, clearSession }
+  let refreshTask: Promise<string | null> | null = null
+
+  /**
+   * 静默续期（P-A07）：单飞（并发请求共享一次刷新），成功返回新 accessToken，
+   * 失败清空登录态并返回 null。续期沿用当前存储位置（记住我语义不变）。
+   */
+  function tryRefreshAccessToken(): Promise<string | null> {
+    if (!refreshToken.value) {
+      return Promise.resolve(null)
+    }
+    refreshTask ??= (async () => {
+      try {
+        const pair = await refreshTokens(refreshToken.value)
+        setSession(pair, remember.value)
+        return pair.accessToken
+      } catch {
+        clearSession()
+        return null
+      } finally {
+        refreshTask = null
+      }
+    })()
+    return refreshTask
+  }
+
+  return {
+    token,
+    refreshToken,
+    profile,
+    isLoggedIn,
+    isAdmin,
+    userInfo,
+    setSession,
+    setProfile,
+    loadProfile,
+    clearSession,
+    tryRefreshAccessToken
+  }
 })
-
-function readUser(): PortalUser | null {
-  const raw = localStorage.getItem(USER_KEY)
-  if (!raw) return null
-  try {
-    return JSON.parse(raw) as PortalUser
-  } catch {
-    localStorage.removeItem(USER_KEY)
-    return null
-  }
-}
