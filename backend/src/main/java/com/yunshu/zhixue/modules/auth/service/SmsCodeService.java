@@ -5,6 +5,8 @@ import com.yunshu.zhixue.common.exception.BizException;
 import com.yunshu.zhixue.common.exception.ErrorCode;
 import com.yunshu.zhixue.common.util.ShanghaiTime;
 import com.yunshu.zhixue.modules.student.service.StudentAccountService;
+import com.yunshu.zhixue.support.sms.AliyunSmsSender;
+import com.yunshu.zhixue.support.sms.SmsProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
@@ -40,13 +42,19 @@ public class SmsCodeService {
     private final StringRedisTemplate redisTemplate;
     private final StudentAccountService studentAccountService;
     private final Environment environment;
+    private final AliyunSmsSender smsSender;
+    private final SmsProperties smsProperties;
 
     public SmsCodeService(StringRedisTemplate redisTemplate,
                           StudentAccountService studentAccountService,
-                          Environment environment) {
+                          Environment environment,
+                          AliyunSmsSender smsSender,
+                          SmsProperties smsProperties) {
         this.redisTemplate = redisTemplate;
         this.studentAccountService = studentAccountService;
         this.environment = environment;
+        this.smsSender = smsSender;
+        this.smsProperties = smsProperties;
     }
 
     /**
@@ -85,12 +93,27 @@ public class SmsCodeService {
         // 重新发码清零历史校验失败计数（§2.12）
         redisTemplate.delete(RedisKeys.smsFailCount(type, mobile));
 
+        if (smsProperties.isConfigured()) {
+            // 真实短信通道（阿里云号码认证服务 SendSmsVerifyCode）
+            try {
+                smsSender.sendVerifyCode(mobile, code, (int) CODE_TTL.toMinutes());
+            } catch (RuntimeException ex) {
+                log.warn("短信发送失败 mobile={} type={}", mobile, type, ex);
+                redisTemplate.delete(RedisKeys.smsCode(type, mobile));
+                throw new BizException(ErrorCode.INTERNAL_ERROR, "短信发送失败，请稍后再试");
+            }
+        } else if (!isDevProfile()) {
+            // 生产环境未配置短信通道：不允许静默假发送
+            redisTemplate.delete(RedisKeys.smsCode(type, mobile));
+            throw new BizException(ErrorCode.INTERNAL_ERROR, "短信通道未配置");
+        }
+
         if (isDevProfile()) {
-            // 开发态模拟通道：明文落日志并随响应返回，便于无短信通道时联调
-            log.info("短信验证码（开发态模拟）mobile={} type={} code={}", mobile, type, code);
+            // 开发态随响应返回明文便于联调（真通道配置时同样返回，生产恒为 null）
+            log.info("短信验证码 mobile={} type={} code={}", mobile, type, code);
             return code;
         }
-        log.info("短信验证码已生成 mobile={} type={}", mobile, type);
+        log.info("短信验证码已发送 mobile={} type={}", mobile, type);
         return null;
     }
 
