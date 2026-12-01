@@ -40,7 +40,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'routes',
         name: 'routes',
-        component: PlaceholderView,
+        component: () => import('@/views/routes/RoutesView.vue'),
         meta: { title: '学习路线', module: '学习训练', requiresAuth: true }
       },
       {
