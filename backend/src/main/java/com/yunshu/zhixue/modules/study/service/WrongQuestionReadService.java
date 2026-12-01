@@ -8,4 +8,7 @@ public interface WrongQuestionReadService {
 
     /** 学员错题总数（含待复习与已掌握）。 */
     long countByStudent(long studentId);
+
+    /** 题目是否已进入该学员错题本（P-B04 inWrongBook）。 */
+    boolean existsByStudentAndQuestion(long studentId, long questionId);
 }

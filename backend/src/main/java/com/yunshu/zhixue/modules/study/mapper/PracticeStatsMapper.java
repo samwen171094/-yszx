@@ -1,5 +1,6 @@
 package com.yunshu.zhixue.modules.study.mapper;
 
+import com.yunshu.zhixue.modules.study.dto.QuestionPracticeRow;
 import com.yunshu.zhixue.modules.study.dto.StudentPracticeStats;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -36,4 +37,19 @@ public interface PracticeStatsMapper {
             </script>
             """)
     List<StudentPracticeStats> statsByStudents(@Param("studentIds") Collection<Long> studentIds);
+
+    /** 题目批量聚合（P-B03 doneCount/正确率）：GROUP BY question_id 避免 N+1。 */
+    @Select("""
+            <script>
+            SELECT question_id AS questionId,
+                   COUNT(*) AS doneCount,
+                   COALESCE(SUM(is_correct), 0) AS correctCount
+            FROM practice_record
+            WHERE delete_flag = 0
+              AND question_id IN
+              <foreach collection="questionIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+            GROUP BY question_id
+            </script>
+            """)
+    List<QuestionPracticeRow> statsByQuestions(@Param("questionIds") Collection<Long> questionIds);
 }

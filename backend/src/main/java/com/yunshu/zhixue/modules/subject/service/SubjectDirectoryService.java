@@ -19,4 +19,7 @@ public interface SubjectDirectoryService {
 
     /** 未删除阶段（含所属学科 id），按 sort_order、id 升序；供题库阶段字典与「学科+阶段」名称定位。 */
     List<StageCard> listStages();
+
+    /** 仅启用（status=1）阶段；供学员端题库浏览（P-B02）与刷题组卷（P-P01）使用。 */
+    List<StageCard> listEnabledStages();
 }

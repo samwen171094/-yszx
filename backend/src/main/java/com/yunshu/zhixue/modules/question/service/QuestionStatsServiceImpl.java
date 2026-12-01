@@ -26,4 +26,15 @@ public class QuestionStatsServiceImpl implements QuestionStatsService {
     public long countBySubject(long subjectId) {
         return questionStatsMapper.countBySubject(subjectId);
     }
+
+    @Override
+    public java.util.Map<Long, Long> countOnShelfByStages(java.util.Collection<Long> stageIds) {
+        if (stageIds == null || stageIds.isEmpty()) {
+            return java.util.Map.of();
+        }
+        java.util.Map<Long, Long> counts = new java.util.HashMap<>();
+        questionStatsMapper.countOnShelfGroupByStage(stageIds)
+                .forEach(row -> counts.put(row.getStageId(), row.getCnt()));
+        return counts;
+    }
 }

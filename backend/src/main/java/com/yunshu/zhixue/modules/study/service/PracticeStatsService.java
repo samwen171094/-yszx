@@ -1,6 +1,7 @@
 package com.yunshu.zhixue.modules.study.service;
 
 import com.yunshu.zhixue.modules.study.dto.PracticeQuestionStats;
+import com.yunshu.zhixue.modules.study.dto.QuestionPracticeRow;
 import com.yunshu.zhixue.modules.study.dto.StudentPracticeStats;
 
 import java.util.Collection;
@@ -16,4 +17,7 @@ public interface PracticeStatsService {
 
     /** 学员批量刷题统计（A-U01/A-U06/A-U08 注 2）：学习天数/作答数/正确数，GROUP BY 聚合。 */
     List<StudentPracticeStats> statsByStudents(Collection<Long> studentIds);
+
+    /** 题目批量答题统计（P-B03 doneCount/正确率），GROUP BY 聚合。 */
+    List<QuestionPracticeRow> statsByQuestions(Collection<Long> questionIds);
 }

@@ -22,13 +22,13 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'questions',
         name: 'questions',
-        component: PlaceholderView,
+        component: () => import('@/views/questions/QuestionsView.vue'),
         meta: { title: '题库中心', module: '题库浏览' }
       },
       {
         path: 'practice',
         name: 'practice',
-        component: PlaceholderView,
+        component: () => import('@/views/practice/PracticeView.vue'),
         meta: { title: '刷题练习', module: '学习训练', requiresAuth: true }
       },
       {

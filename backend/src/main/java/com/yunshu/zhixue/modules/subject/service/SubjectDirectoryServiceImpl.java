@@ -52,4 +52,15 @@ public class SubjectDirectoryServiceImpl implements SubjectDirectoryService {
                 .map(stage -> new StageCard(stage.getId(), stage.getSubjectId(), stage.getName()))
                 .toList();
     }
+
+    @Override
+    public List<StageCard> listEnabledStages() {
+        return stageMapper.selectList(Wrappers.<Stage>lambdaQuery()
+                        .eq(Stage::getStatus, 1)
+                        .orderByAsc(Stage::getSortOrder)
+                        .orderByAsc(Stage::getId))
+                .stream()
+                .map(stage -> new StageCard(stage.getId(), stage.getSubjectId(), stage.getName()))
+                .toList();
+    }
 }

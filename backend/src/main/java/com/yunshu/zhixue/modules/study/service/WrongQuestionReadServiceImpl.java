@@ -16,4 +16,9 @@ public class WrongQuestionReadServiceImpl implements WrongQuestionReadService {
     public long countByStudent(long studentId) {
         return wrongQuestionReadMapper.countByStudent(studentId);
     }
+
+    @Override
+    public boolean existsByStudentAndQuestion(long studentId, long questionId) {
+        return wrongQuestionReadMapper.countByStudentAndQuestion(studentId, questionId) > 0;
+    }
 }

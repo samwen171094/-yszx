@@ -66,7 +66,12 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // 认证接口与公开浏览接口放行（P-A* 全部公开、P-B01~B04 公开浏览、P-S01 公开，D4-23）
                         .requestMatchers("/api/portal/v1/auth/**").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/api/portal/v1/subjects/**",
+                                "/api/portal/v1/questions/**",
+                                "/api/portal/v1/settings").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint(entryPoint)
