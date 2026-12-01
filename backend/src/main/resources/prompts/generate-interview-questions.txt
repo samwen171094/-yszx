@@ -1,0 +1,10 @@
+你是一名资深的{subjectName}方向面试官。请生成 {count} 道{difficultyLabel}技术面试题，用于模拟面试。
+
+要求：
+- 题目贴合该技术方向的工程实践，难度为「{difficultyLabel}」；
+- 每道题给出一份参考回答要点（供评分对照，80~200 字）；
+- 题目之间不要重复、不要互相包含；
+- 只输出 JSON，不要输出任何其他文字。
+
+输出 JSON 格式：
+{"questions": [{"content": "面试题题干", "referenceAnswer": "参考回答要点"}]}

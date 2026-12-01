@@ -46,13 +46,25 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'interview',
         name: 'interview',
-        component: PlaceholderView,
+        component: () => import('@/views/interview/InterviewConfigView.vue'),
         meta: { title: 'AI 面试', module: 'AI 面试', requiresAuth: true }
+      },
+      {
+        path: 'interview/session',
+        name: 'interview-session',
+        component: () => import('@/views/interview/InterviewSessionView.vue'),
+        meta: { title: 'AI 模拟面试', module: 'AI 面试', requiresAuth: true }
+      },
+      {
+        path: 'interview/report/:id',
+        name: 'interview-report',
+        component: () => import('@/views/interview/InterviewReportView.vue'),
+        meta: { title: '面试报告', module: 'AI 面试', requiresAuth: true }
       },
       {
         path: 'interview-history',
         name: 'interview-history',
-        component: PlaceholderView,
+        component: () => import('@/views/interview/InterviewHistoryView.vue'),
         meta: { title: '面试记录', module: 'AI 面试', requiresAuth: true }
       },
       {

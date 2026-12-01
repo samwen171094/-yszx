@@ -37,4 +37,12 @@ public class QuestionStatsServiceImpl implements QuestionStatsService {
                 .forEach(row -> counts.put(row.getStageId(), row.getCnt()));
         return counts;
     }
+
+    @Override
+    public java.util.Map<Long, Long> countGroupBySubject() {
+        java.util.Map<Long, Long> counts = new java.util.HashMap<>();
+        questionStatsMapper.countGroupBySubject()
+                .forEach(row -> counts.put(row.getSubjectId(), row.getCnt()));
+        return counts;
+    }
 }

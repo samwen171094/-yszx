@@ -1,6 +1,7 @@
 package com.yunshu.zhixue.modules.question.mapper;
 
 import com.yunshu.zhixue.modules.question.dto.StageCountRow;
+import com.yunshu.zhixue.modules.question.dto.SubjectCountRow;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -40,4 +41,14 @@ public interface QuestionStatsMapper {
             </script>
             """)
     List<StageCountRow> countOnShelfGroupByStage(@Param("stageIds") Collection<Long> stageIds);
+
+    /** 题目按学科分布（A-D03，JOIN stage 归属学科）。 */
+    @Select("""
+            SELECT s.subject_id AS subjectId, COUNT(*) AS cnt
+            FROM question q
+            JOIN stage s ON s.id = q.stage_id AND s.delete_flag = 0
+            WHERE q.delete_flag = 0
+            GROUP BY s.subject_id
+            """)
+    List<SubjectCountRow> countGroupBySubject();
 }

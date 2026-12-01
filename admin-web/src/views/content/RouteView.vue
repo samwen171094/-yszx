@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { ArrowDown, ArrowUp, Back, Delete, Edit, Plus, Search, View } from '@element-plus/icons-vue'
 import PageContainer from '@/components/PageContainer.vue'
@@ -28,6 +29,7 @@ import type {
   SubjectOption
 } from '@/types/content'
 
+const route = useRoute()
 const loading = ref(false)
 const routes = ref<RouteItem[]>([])
 const subjectOptions = ref<SubjectOption[]>([])
@@ -483,6 +485,10 @@ async function openPreview(route: RouteItem) {
 onMounted(() => {
   void loadRoutes()
   void loadSubjectOptions()
+  // 数据看板「创建新路线」快捷入口：带 ?new=1 自动打开新建弹窗
+  if (route.query.new === '1') {
+    openCreate()
+  }
 })
 </script>
 
