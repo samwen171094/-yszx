@@ -196,6 +196,33 @@ public class PracticeServiceImpl implements PracticeService {
         };
     }
 
+    @Override
+    public PracticeStartResponse startByQuestionIds(long studentId, String practiceId,
+                                                    Collection<Long> questionIds, String title) {
+        if (questionIds == null || questionIds.isEmpty()) {
+            throw new BizException(ErrorCode.QUESTION_INSUFFICIENT);
+        }
+        Map<Long, Question> questionById = questionMapper.selectBatchIds(questionIds).stream()
+                .filter(question -> Integer.valueOf(1).equals(question.getStatus()))
+                .collect(Collectors.toMap(Question::getId, Function.identity()));
+        // 按传入顺序组卷（错题重做的题序由调用方决定），剔除已下架/已删除题目
+        List<Question> selected = questionIds.stream()
+                .distinct()
+                .map(questionById::get)
+                .filter(java.util.Objects::nonNull)
+                .toList();
+        if (selected.isEmpty()) {
+            throw new BizException(ErrorCode.QUESTION_INSUFFICIENT);
+        }
+
+        Map<Long, List<QuestionOption>> optionsByQuestion = loadOptions(
+                selected.stream().map(Question::getId).toList());
+        List<PracticeQuestionItem> items = selected.stream()
+                .map(question -> toQuestionItem(question, optionsByQuestion.get(question.getId())))
+                .toList();
+        return new PracticeStartResponse(practiceId, title, items);
+    }
+
     private PracticeQuestionItem toQuestionItem(Question question, List<QuestionOption> options) {
         // 判断题 options 为空数组，由前端按「正确 / 错误」渲染
         if (Integer.valueOf(TYPE_JUDGE).equals(question.getType()) || options == null) {

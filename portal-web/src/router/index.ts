@@ -34,7 +34,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'wrong-book',
         name: 'wrong-book',
-        component: PlaceholderView,
+        component: () => import('@/views/wrongbook/WrongBookView.vue'),
         meta: { title: '错题本', module: '学习训练', requiresAuth: true }
       },
       {
